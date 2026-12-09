@@ -51,6 +51,13 @@
     { t: 'كل الناس بتقول كده… وفاضلين زي ما هما.', f: 3 }
   ];
   var SNARK_TEXTS = SNARKS.map(function (s) { return s.t; });
+  function buildQuips() {
+    var out = shuffle(QUIPS.slice()).slice(0, N - 1);
+    var s = pick(SNARK_TEXTS);
+    var at = 1 + Math.floor(Math.random() * Math.max(1, N - 2));
+    out.splice(at, 0, s);
+    return out;
+  }
   var CERT_TITLES = ['أنت رسميًا مريض نفسي درجة أولى', 'شهادة رسمية: مريض نفسي درجة أولى', 'إقرار معتمد: مريض نفسي درجة أولى'];
   var CERT_SUBS = ['صادرة بناءً على عشر إجابات مش على أي أساس علمي.', 'شهادة للضحك والاعتبار، مش تشخيص طبي.', 'معتمدة من قسم المجهر، ومش معتمدة من أي دكتور.', 'الدرجة الأولى في اللف والدوران، بمزاج رفيع.'];
   function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
@@ -207,7 +214,7 @@
     while (chosen.length < N && sit.length) { var s1 = sit.pop(); if (!used[s1.id]) { used[s1.id] = 1; chosen.push(s1); } }
     var rest = shuffle(POOL.filter(function (q) { return !used[q.id]; }));
     while (chosen.length < N && rest.length) { var s2 = rest.pop(); used[s2.id] = 1; chosen.push(s2); }
-    return { qs: shuffle(chosen), i: 0, ans: [], quips: shuffle(QUIPS.concat(SNARK_TEXTS)).slice(0, N) };
+    return { qs: shuffle(chosen), i: 0, ans: [], quips: buildQuips() };
   }
   function saveProg() { write(K.prog, { ids: run.qs.map(function (q) { return q.id; }), i: run.i, ans: run.ans }); }
 
@@ -448,7 +455,7 @@
       h += '<button class="opt" data-act="ans" data-v="' + idx + '"><span class="opt-n">' + (idx + 1) + '</span><span>' + esc(otxt(o)) + '</span></button>';
     });
     h += '</div></div>';
-    if (!run.quips) run.quips = shuffle(QUIPS.concat(SNARK_TEXTS)).slice(0, N);
+    if (!run.quips) run.quips = buildQuips();
     var qp = run.quips[run.i - 1];
     if (run.i > 0 && qp) h += '<p class="quip">' + esc(qp) + '</p>';
     h += '</div></section>';
