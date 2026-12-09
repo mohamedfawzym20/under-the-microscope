@@ -1,0 +1,25 @@
+/* أنت تحت المجهر — أنماط الجلسة والتحليل */
+.q-wrap { padding: 22px 0 40px; max-width: 720px; margin: 0 auto; }
+.q-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+.q-count { color: var(--muted, #9a8f7d); font-size: 13px; letter-spacing: .3px; }
+.q-bar { height: 3px; background: rgba(201,168,106,.16); border-radius: 3px; overflow: hidden; margin-bottom: 26px; }
+.q-bar i { display: block; height: 100%; background: var(--gold, #c9a86a); transition: width .3s ease; }
+.q-card { background: rgba(255,255,255,.02); border: 1px solid rgba(201,168,106,.18); border-radius: 18px; padding: 24px 20px; }
+.q-text { font-family: var(--serif, Georgia, serif); font-size: 22px; line-height: 1.75; color: var(--beige, #ece3d3); margin: 0 0 20px; }
+.opts { display: grid; gap: 10px; }
+.opt { display: flex; align-items: center; gap: 12px; text-align: right; width: 100%; padding: 15px 16px; border-radius: 14px; border: 1px solid rgba(201,168,106,.22); background: rgba(255,255,255,.015); color: var(--beige, #ece3d3); font-family: inherit; font-size: 16px; line-height: 1.5; cursor: pointer; transition: border-color .2s, background .2s, transform .12s; }
+.opt:hover { border-color: rgba(201,168,106,.55); background: rgba(201,168,106,.06); }
+.opt:active { transform: scale(.995); }
+.opt-n { flex: 0 0 auto; width: 24px; height: 24px; border-radius: 50%; border: 1px solid rgba(201,168,106,.4); color: var(--gold, #c9a86a); font-size: 12px; display: grid; place-items: center; }
+.res-wrap { padding: 30px 0 44px; max-width: 720px; margin: 0 auto; }
+.res-head { margin-bottom: 26px; }
+.res-title { font-family: var(--serif, Georgia, serif); font-size: 27px; line-height: 1.55; color: var(--beige, #ece3d3); margin: 10px 0 0; }
+.res-wrap .block { border-top: 1px solid rgba(201,168,106,.16); padding: 20px 0 4px; }
+.res-wrap .block h3 { font-size: 13px; letter-spacing: .6px; color: var(--gold, #c9a86a); font-weight: 500; margin: 0 0 12px; }
+.res-wrap .block p { color: var(--beige, #ded3c0); line-height: 1.9; margin: 0 0 12px; font-size: 16px; }
+.ev { border-right: 2px solid rgba(201,168,106,.45); padding: 4px 14px 4px 0; margin: 14px 0 4px; }
+.ev .ev-q { font-size: 14px; color: var(--muted, #9a8f7d); margin: 0 0 4px; line-height: 1.6; }
+.ev .ev-a { font-size: 16px; color: var(--gold, #c9a86a); margin: 0 0 14px; line-height: 1.6; }
+.list { margin: 0; padding: 0 18px 0 0; }
+.list li { color: var(--beige, #ded3c0); line-height: 1.85; margin-bottom: 8px; font-size: 16px; }
+.final-q { font-family: var(--serif, Georgia, serif); font-size: 21px; color: var(--gold, #c9a86a); line-height: 1.7; }
