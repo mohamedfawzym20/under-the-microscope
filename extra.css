@@ -43,3 +43,8 @@
 .confetti-layer i{position:absolute;top:-18px;display:block;border-radius:1px;animation-name:cfFall;animation-timing-function:cubic-bezier(.25,.6,.4,1);animation-fill-mode:forwards}
 @keyframes cfFall{0%{transform:translateY(-20px) rotate(0deg);opacity:0}12%{opacity:1}100%{transform:translateY(105vh) rotate(300deg);opacity:0}}
 @media (prefers-reduced-motion: reduce){.confetti-layer{display:none!important}}
+
+/* ===== mobile fixes: progress counter + axis label wrapping ===== */
+.q-head{flex-wrap:wrap;gap:6px 10px;align-items:baseline}
+.q-count{white-space:nowrap;unicode-bidi:isolate}
+.q-axis{white-space:normal;overflow-wrap:anywhere;max-width:72%;text-align:left;line-height:1.4}
