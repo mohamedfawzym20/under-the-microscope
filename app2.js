@@ -11,6 +11,30 @@
   function read(k, d) { try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }
   function write(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   function otxt(o) { return typeof o === 'string' ? o : (o && o.t != null ? String(o.t) : ''); }
+  /* ---------- light confetti on result (skipped for reduced-motion) ---------- */
+  function confetti() {
+    try {
+      if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      var host = document.createElement('div');
+      host.className = 'confetti-layer';
+      var colors = ['#c9a86a', '#e3c890', '#e6dcc8', '#9a7736'];
+      var n = (window.innerWidth < 480) ? 24 : 38;
+      for (var i = 0; i < n; i++) {
+        var p = document.createElement('i');
+        p.style.left = (Math.random() * 100).toFixed(2) + '%';
+        p.style.background = colors[i % colors.length];
+        p.style.animationDelay = (Math.random() * 0.35).toFixed(2) + 's';
+        p.style.animationDuration = (1.1 + Math.random() * 0.7).toFixed(2) + 's';
+        p.style.width = (4 + Math.random() * 4).toFixed(1) + 'px';
+        p.style.height = (7 + Math.random() * 6).toFixed(1) + 'px';
+        p.style.opacity = (0.45 + Math.random() * 0.45).toFixed(2);
+        host.appendChild(p);
+      }
+      document.body.appendChild(host);
+      setTimeout(function () { if (host.parentNode) host.parentNode.removeChild(host); }, 2200);
+    } catch (e) {}
+  }
+
   /* ---------- soft generated sounds (Web Audio, no files) ---------- */
   var AC = null;
   function actx() {
@@ -259,7 +283,7 @@
     var html = '';
     if (h.indexOf('/r/') === 0) {
       html = viewResult(h.slice(3));
-      if (h !== lastResHash) { lastResHash = h; sfx('reveal'); }
+      if (h !== lastResHash) { lastResHash = h; sfx('reveal'); confetti(); }
     }
     else if (h === '/s') html = viewSession();
     else if (h === '/n') html = viewName();
