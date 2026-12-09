@@ -11,6 +11,37 @@
   function read(k, d) { try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }
   function write(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   function otxt(o) { return typeof o === 'string' ? o : (o && o.t != null ? String(o.t) : ''); }
+  /* ---------- soft generated sounds (Web Audio, no files) ---------- */
+  var AC = null;
+  function actx() {
+    try {
+      var C = window.AudioContext || window.webkitAudioContext;
+      if (!C) return null;
+      if (!AC) AC = new C();
+      if (AC.state === 'suspended' && AC.resume) AC.resume();
+      return AC;
+    } catch (e) { return null; }
+  }
+  function note(c, f, t0, dur, peak) {
+    var o = c.createOscillator(), g = c.createGain(), lp = c.createBiquadFilter();
+    o.type = 'sine'; o.frequency.value = f;
+    lp.type = 'lowpass'; lp.frequency.value = 2200;
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(peak, t0 + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(lp); lp.connect(g); g.connect(c.destination);
+    o.start(t0); o.stop(t0 + dur + 0.03);
+  }
+  function sfx(kind) {
+    var c = actx(); if (!c) return;
+    try {
+      var t = c.currentTime + 0.01;
+      if (kind === 'tap') { note(c, 523.25, t, 0.15, 0.045); note(c, 783.99, t + 0.06, 0.18, 0.03); }
+      else if (kind === 'reveal') { note(c, 392, t, 0.45, 0.05); note(c, 523.25, t + 0.12, 0.45, 0.045); note(c, 659.25, t + 0.24, 0.6, 0.04); }
+      else if (kind === 'share') { note(c, 659.25, t, 0.2, 0.045); note(c, 987.77, t + 0.1, 0.26, 0.035); }
+    } catch (e) {}
+  }
+
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function mean(a) { if (!a.length) return 0; var s = 0; for (var i = 0; i < a.length; i++) s += a[i]; return s / a.length; }
   function shuffle(a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
@@ -222,10 +253,14 @@
     return h;
   }
 
+  var lastResHash = null;
   function render() {
     var h = (location.hash || '#/').replace(/^#/, '');
     var html = '';
-    if (h.indexOf('/r/') === 0) html = viewResult(h.slice(3));
+    if (h.indexOf('/r/') === 0) {
+      html = viewResult(h.slice(3));
+      if (h !== lastResHash) { lastResHash = h; sfx('reveal'); }
+    }
     else if (h === '/s') html = viewSession();
     else if (h === '/n') html = viewName();
     else html = viewHome();
@@ -249,6 +284,7 @@
     }
     if (act === 'restart') { run = newSession(); saveProg(); }
     else if (act === 'ans') {
+      sfx('tap');
       var vv = parseInt(el.getAttribute('data-v'), 10);
       run.ans[run.i] = vv;
       run.i++;
@@ -261,12 +297,14 @@
       saveProg(); render(); return;
     }
     else if (act === 'img') {
+      sfx('share');
       var rr = resultById(el.getAttribute('data-id'));
       if (!rr) return;
       var a = document.createElement('a');
       a.href = makeImage(rr); a.download = 'nataeij-under-the-microscope.png'; a.click();
     }
     else if (act === 'share') {
+      sfx('share');
       var rs = resultById(el.getAttribute('data-id'));
       if (!rs) return;
       var txt = (rs.name ? rs.name + ' — ' : '') + rs.title + '\n' + SITE + '\n' + siteUrl();
