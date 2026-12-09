@@ -297,22 +297,30 @@
   var counted = false;
   function loadCounter() {
     var el = document.getElementById('counter'); if (!el || counted) return;
-    try {
-      var d = new Date();
-      var key = 'd' + d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
+    var d = new Date();
+    var key = 'd' + d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
+    var tries = 0;
+    function attempt() {
+      if (counted) return;
       var ctl = window.AbortController ? new AbortController() : null;
-      var t = setTimeout(function () { if (ctl) ctl.abort(); }, 3000);
+      var t = setTimeout(function () { if (ctl) ctl.abort(); }, 4000);
       fetch('/api/count?d=' + key, ctl ? { signal: ctl.signal } : undefined)
         .then(function (res) { return res.json(); })
         .then(function (j) {
           clearTimeout(t);
           if (j && typeof j.value === 'number' && j.value > 0) {
             counted = true;
-            el.textContent = 'النهاردة اتفتح الاختبار ' + j.value.toLocaleString('ar-EG') + ' مرة، وإنت واحد منهم.';
-          }
+            var e2 = document.getElementById('counter');
+            if (e2) e2.textContent = 'النهاردة اتفتح الاختبار ' + j.value.toLocaleString('ar-EG') + ' مرة، وإنت واحد منهم.';
+          } else { retry(); }
         })
-        .catch(function () { clearTimeout(t); });
-    } catch (e) {}
+        .catch(function () { clearTimeout(t); retry(); });
+    }
+    function retry() {
+      tries++;
+      if (tries < 4 && !counted) setTimeout(attempt, 1500);
+    }
+    attempt();
   }
 
   /* ---------- share image ---------- */
