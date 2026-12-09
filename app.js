@@ -10,6 +10,7 @@
   var DAILY = window.DAILY || [];
   var AUTHOR = window.SITE_AUTHOR || '';
   var SITE = window.SITE_NAME || 'أنت تحت المجهر';
+  var SHARE_SITE = '«أنت تحت المجهر» — اختبارات ومواقف نفسية مش بتحكم عليك، بتحاول بس توريك التناقض بين اللي بتقوله عن نفسك واللي بتعمله فعلاً. ١٠٠ اختبار، كل واحد دقيقتين، والنتيجة بتتحسب من إجاباتك انت مش كلام جاهز يصلح لأي حد. ادخل وجاوب بصراحة، وهتعرف حاجه عن نفسك يمكن ما كنتش واخد بالك منها.';
 
   var app = document.getElementById('app');
   var K = { res: 'utm_results_v1', theme: 'utm_theme_v1', daily: 'utm_daily_v1', prog: 'utm_prog_v1', contra: 'utm_contra_v1' };
@@ -112,49 +113,16 @@
 
   /* ================= home ================= */
   function viewHome() {
-    var feat = TESTS.filter(function (t) { return t.flags && t.flags.indexOf('featured') >= 0; });
-    if (feat.length < 3) feat = TESTS.slice(0, 6);
-    var contro = TESTS.filter(function (t) { return t.flags && t.flags.indexOf('controversial') >= 0; }).slice(0, 3);
-    var harsh = TESTS.filter(function (t) { return t.flags && t.flags.indexOf('harsh') >= 0; }).slice(0, 3);
-    var results = read(K.res, []);
-    var suggested = [];
-    if (results.length) {
-      var cats = {};
-      results.slice(-3).forEach(function (r) { var t = testById(r.id); if (t) cats[t.cat] = 1; });
-      suggested = TESTS.filter(function (t) { return cats[t.cat] && !results.some(function (r) { return r.id === t.id; }); }).slice(0, 3);
-    }
-
     var h = '<section class="view">';
     h += '<div class="hero">' +
       '<div class="hero-reticle" aria-hidden="true"><span></span><span></span><span></span></div>' +
-      '<span class="kicker">اختبارات ومواقف نفسية تفاعلية</span>' +
       '<h1>أنت تحت المجهر</h1>' +
       '<span class="latin">YOU UNDER THE MICROSCOPE</span>' +
       '<p class="tagline">تعتقد أنك تعرف نفسك جيدًا؟ لنختبر ذلك.</p>' +
-      '<p class="lede">' + TESTS.length + ' اختبارًا و' + totalQuestions() + ' سؤالًا تقيس المسافة بين ما تقوله عن نفسك وما تفعله حين لا يراك أحد. لا تشخيص، ولا أحكام، ولا نصيحة جاهزة.</p>' +
-      '<div class="hero-cta"><a class="btn big" href="#/library">ابدأ المواجهة</a>' +
-      '<div class="btn-row"><a class="btn ghost small" href="#/contradiction">اكتشف تناقضك</a><a class="btn ghost small" href="#/test/' + randomId() + '">اختبار عشوائي</a></div></div>' +
-      '<div class="hero-meta"><span><b>' + TESTS.length + '</b> اختبار</span><span><b>' + CATS.length + '</b> تصنيفًا</span><span><b>' + SCEN.length + '</b> موقفًا واقعيًا</span><span>بلا تسجيل</span></div>' +
+      '<p class="foot-author" style="margin:14px 0 0;font-size:14px;letter-spacing:.3px">( فكرة Mohamed Fawzy )</p>' +
+      '<p class="lede" style="margin-top:18px">اختبارات ومواقف نفسية مش بتحكم عليك، بتحاول بس توريك التناقض بين اللي بتقوله عن نفسك واللي بتعمله فعلاً.</p>' +
+      '<div class="hero-cta"><a class="btn big" href="#/library">ابدأ الاختبار</a></div>' +
       '</div>';
-
-    h += sec('اختبارات مميزة', 'اختبارات مكتوبة بعناية، كل واحد يقيس شيئًا مختلفًا.', feat.slice(0, 6).map(testCard).join(''), '#/library', 'كل الاختبارات');
-    if (contro.length) h += sec('الأكثر إثارة للجدل', 'أسئلة يختلف الناس حولها، وتكشف أين تقف أنت.', contro.map(testCard).join(''));
-    if (harsh.length) h += sec('اختبارات قد لا تعجبك نتائجها', 'دخلها وأنت متأكد، واخرج وأنت تفكر.', harsh.map(testCard).join(''));
-
-    h += '<section class="sec"><div class="wrap"><div class="sec-head"><div><h2>ثلاثة أبواب أخرى</h2><p class="sub">الموقع ليس اختبارات فقط.</p></div></div><div class="grid">' +
-      entry('#/contradiction', 'اكتشف تناقضك', 'أسئلة متباعدة، ثم تحليل يربط إجاباتك ببعضها ويكشف المسافة بين اعتقادك وسلوكك.') +
-      entry('#/scenarios', 'ماذا ستفعل؟', SCEN.length + ' موقفًا واقعيًا تختار فيه رد فعلك، وتحصل على تحليل للدوافع خلف اختيارك.') +
-      entry('#/daily', 'تحدي المواجهة', 'سؤال نفسي واحد كل يوم، وإجاباتك محفوظة على جهازك، ويوم متواصل تحدّي.') +
-      '</div></div></section>';
-
-    if (suggested.length) h += sec('مقترح لك', 'مبني على الاختبارات التي أنهيتها.', suggested.map(testCard).join(''));
-
-    h += '<section class="sec"><div class="wrap"><div class="about-block">' +
-      '<h2 style="font-family:var(--serif);color:var(--beige);font-size:26px;margin:0 0 14px">عن الموقع</h2>' +
-      '<p>«أنت تحت المجهر» موقع عربي للأسئلة الصعبة: لا يقول لك إنك طيب أو سيئ، بل يعرض عليك المسافة بين ما تقوله عن نفسك وما تفعله حين لا يراقبك أحد.</p>' +
-      '<p>كل اختبار مكتوب يدويًا، وكل تحليل يُبنى من إجاباتك أنت: الأسئلة التي اخترتها، والتناقض الذي ظهر بينها. لا شيء هنا يُرسل إلى سيرفر، ولا حساب ولا تسجيل.</p>' +
-      '</div></div></section>';
-
     h += '</section>';
     return h;
   }
@@ -171,17 +139,18 @@
   /* ================= library ================= */
   var filterCat = 'all';
   function viewLibrary() {
-    var list = filterCat === 'all' ? TESTS : TESTS.filter(function (t) { return t.cat === filterCat; });
-    var chips = '<button class="chip' + (filterCat === 'all' ? ' on' : '') + '" data-act="filter" data-cat="all">الكل (' + TESTS.length + ')</button>';
-    CATS.forEach(function (c) {
-      var n = TESTS.filter(function (t) { return t.cat === c.id; }).length;
-      chips += '<button class="chip' + (filterCat === c.id ? ' on' : '') + '" data-act="filter" data-cat="' + c.id + '">' + esc(c.name) + ' (' + n + ')</button>';
-    });
     var h = '<section class="view"><div class="wrap" style="padding-top:26px">' +
-      '<div class="sec-head"><div><h2>مكتبة الاختبارات</h2><p class="sub">' + list.length + ' اختبارًا في ' + CATS.length + ' تصنيفًا. كل اختبار 7 أسئلة أو أكثر، والتحليل مبني على إجاباتك لا على قالب.</p></div></div>' +
-      '<div class="chips">' + chips + '</div>' +
-      '<div class="grid">' + list.map(testCard).join('') + '</div>' +
-      '</div></section>';
+      '<div class="sec-head"><div><h2>الاختبارات</h2><p class="sub">' + TESTS.length + ' اختبارًا في ' + CATS.length + ' تصنيفًا. اختر واحدًا وابدأ.</p></div></div>';
+    CATS.forEach(function (c) {
+      var list = TESTS.filter(function (t) { return t.cat === c.id; });
+      if (!list.length) return;
+      h += '<div style="margin-top:28px"><h3 style="font-family:var(--serif);color:var(--beige);font-size:21px;margin:0 0 12px">' +
+        esc(c.name) + ' <span style="color:var(--muted);font-size:14px;font-family:var(--sans)">(' + list.length + ')</span></h3>' +
+        '<div class="grid">' + list.map(testCard).join('') + '</div></div>';
+    });
+    h += '<div class="btn-row" style="margin:30px 0 10px"><a class="btn ghost small" target="_blank" rel="noopener" href="https://wa.me/?text=' +
+      encodeURIComponent(SHARE_SITE + ' ' + siteUrl()) + '">شارك الموقع</a></div>';
+    h += '</div></section>';
     return h;
   }
 
