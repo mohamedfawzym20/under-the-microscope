@@ -233,7 +233,7 @@
     var q = run.qs[run.i];
     var pct = Math.round((run.i / run.qs.length) * 100);
     var h = '<section class="view"><div class="wrap q-wrap">' +
-      '<div class="q-head"><span class="q-count">' + (run.i + 1) + ' من ' + run.qs.length + '</span><span class="q-axis">' + esc(AX[q.ax] ? AX[q.ax].name : '') + '</span></div>' +
+      '<div class="q-head"><span class="q-count"><bdi dir="ltr">' + (run.i + 1) + ' / ' + run.qs.length + '</bdi></span><span class="q-axis">' + esc(AX[q.ax] ? AX[q.ax].name : '') + '</span></div>' +
       '<div class="q-bar"><i style="width:' + pct + '%"></i></div>' +
       '<div class="q-card"><p class="q-text">' + esc(q.q) + '</p><div class="opts">';
     q.o.forEach(function (o, idx) {
