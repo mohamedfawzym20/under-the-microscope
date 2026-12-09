@@ -124,6 +124,159 @@
     if (base >= 2.3) return a.high;
     if (base <= 1) return a.low;
     return a.mid;
+(function () {
+  'use strict';
+  var POOL = window.POOL || [], AXES = window.AXES || [];
+  var AX = {}; AXES.forEach(function (a) { AX[a.id] = a; });
+  var app = document.getElementById('app');
+  var K = { prog: 'utm3_prog', res: 'utm2_results', theme: 'utm_theme_v1', name: 'utm2_name' };
+  var N = 10;
+  var SITE = 'أنت تحت المجهر';
+
+  function read(k, d) { try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }
+  function write(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  function otxt(o) { return typeof o === 'string' ? o : (o && o.t != null ? String(o.t) : ''); }
+  /* ---------- light confetti on result (skipped for reduced-motion) ---------- */
+  function confetti() {
+    try {
+      if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      var host = document.createElement('div');
+      host.className = 'confetti-layer';
+      var colors = ['#c9a86a', '#e3c890', '#e6dcc8', '#9a7736'];
+      var n = (window.innerWidth < 480) ? 24 : 38;
+      for (var i = 0; i < n; i++) {
+        var p = document.createElement('i');
+        p.style.left = (Math.random() * 100).toFixed(2) + '%';
+        p.style.background = colors[i % colors.length];
+        p.style.animationDelay = (Math.random() * 0.35).toFixed(2) + 's';
+        p.style.animationDuration = (1.1 + Math.random() * 0.7).toFixed(2) + 's';
+        p.style.width = (4 + Math.random() * 4).toFixed(1) + 'px';
+        p.style.height = (7 + Math.random() * 6).toFixed(1) + 'px';
+        p.style.opacity = (0.45 + Math.random() * 0.45).toFixed(2);
+        host.appendChild(p);
+      }
+      document.body.appendChild(host);
+      setTimeout(function () { if (host.parentNode) host.parentNode.removeChild(host); }, 2200);
+    } catch (e) {}
+  }
+
+  /* ---------- soft generated sounds (Web Audio, no files) ---------- */
+  var AC = null;
+  function actx() {
+    try {
+      var C = window.AudioContext || window.webkitAudioContext;
+      if (!C) return null;
+      if (!AC) AC = new C();
+      if (AC.state === 'suspended' && AC.resume) AC.resume();
+      return AC;
+    } catch (e) { return null; }
+  }
+  function note(c, f, t0, dur, peak) {
+    var o = c.createOscillator(), g = c.createGain(), lp = c.createBiquadFilter();
+    o.type = 'sine'; o.frequency.value = f;
+    lp.type = 'lowpass'; lp.frequency.value = 2200;
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(peak, t0 + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(lp); lp.connect(g); g.connect(c.destination);
+    o.start(t0); o.stop(t0 + dur + 0.03);
+  }
+  function sfx(kind) {
+    var c = actx(); if (!c) return;
+    try {
+      var t = c.currentTime + 0.01;
+      if (kind === 'tap') { note(c, 523.25, t, 0.15, 0.045); note(c, 783.99, t + 0.06, 0.18, 0.03); }
+      else if (kind === 'reveal') { note(c, 392, t, 0.45, 0.05); note(c, 523.25, t + 0.12, 0.45, 0.045); note(c, 659.25, t + 0.24, 0.6, 0.04); }
+      else if (kind === 'share') { note(c, 659.25, t, 0.2, 0.045); note(c, 987.77, t + 0.1, 0.26, 0.035); }
+    } catch (e) {}
+  }
+
+  /* ---------- welcome voice: plays once, on the first tap ---------- */
+  var WA = null, muted = read('utm3_mute', false);
+  function playWelcome() {
+    try {
+      if (muted || !window.WELCOME_SRC) return;
+      if (window.sessionStorage && sessionStorage.getItem('utm3_welcomed')) return;
+      if (window.sessionStorage) sessionStorage.setItem('utm3_welcomed', '1');
+      if (!WA) { WA = new Audio(window.WELCOME_SRC); WA.preload = 'auto'; WA.volume = 0.9; }
+      var pr = WA.play();
+      if (pr && pr.catch) pr.catch(function () {});
+    } catch (e) {}
+  }
+  function paintMute() {
+    var b = document.getElementById('muteBtn'); if (!b) return;
+    var l = b.querySelector('.theme-label'); if (l) l.textContent = muted ? 'الصوت مقفول' : 'الصوت';
+    b.setAttribute('aria-label', muted ? 'تشغيل صوت الترحيب' : 'كتم صوت الترحيب');
+  }
+  function toggleMute() {
+    muted = !muted; write('utm3_mute', muted);
+    try { if (muted && WA) { WA.pause(); WA.currentTime = 0; } } catch (e) {}
+    paintMute();
+  }
+  document.addEventListener('click', function firstTap() { playWelcome(); document.removeEventListener('click', firstTap); }, false);
+
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function mean(a) { if (!a.length) return 0; var s = 0; for (var i = 0; i < a.length; i++) s += a[i]; return s / a.length; }
+  function shuffle(a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+  function siteUrl() { return location.origin + location.pathname; }
+
+  function applyTheme(t) { document.documentElement.setAttribute('data-theme', t); var b = document.getElementById('themeBtn'); if (b) b.querySelector('.theme-label').textContent = t === 'night' ? 'ليلي' : 'نهاري'; }
+  function toggleTheme() { var t = document.documentElement.getAttribute('data-theme') === 'night' ? 'day' : 'night'; write(K.theme, t); applyTheme(t); }
+  applyTheme(read(K.theme, 'night'));
+
+  var run = null;
+  function newSession() {
+    var byAx = {}; POOL.forEach(function (q) { (byAx[q.ax] = byAx[q.ax] || []).push(q); });
+    var chosen = [], used = {};
+    function take(list, n) {
+      var out = [], arr = shuffle(list.slice());
+      for (var i = 0; i < arr.length && out.length < n; i++) {
+        var q = arr[i];
+        if (!used[q.id]) { used[q.id] = 1; out.push(q); }
+      }
+      return out;
+    }
+    /* 3 محاور عادية: جملة عن النفس + موقف، ثم 3 معضلات أخلاقية، والباقي مواقف */
+    var others = shuffle(Object.keys(byAx).filter(function (a) { return a !== 'moral' && byAx[a].length >= 3; })).slice(0, 3);
+    others.forEach(function (a) {
+      take(byAx[a].filter(function (q) { return q.t === 'b'; }), 1).forEach(function (q) { chosen.push(q); });
+      take(byAx[a].filter(function (q) { return q.t === 'a'; }), 1).forEach(function (q) { chosen.push(q); });
+    });
+    if (byAx.moral) take(byAx.moral.filter(function (q) { return q.t === 'a'; }), 3).forEach(function (q) { chosen.push(q); });
+    var sit = shuffle(POOL.filter(function (q) { return q.t === 'a' && !used[q.id]; }));
+    while (chosen.length < N && sit.length) { var s1 = sit.pop(); if (!used[s1.id]) { used[s1.id] = 1; chosen.push(s1); } }
+    var rest = shuffle(POOL.filter(function (q) { return !used[q.id]; }));
+    while (chosen.length < N && rest.length) { var s2 = rest.pop(); used[s2.id] = 1; chosen.push(s2); }
+    return { qs: shuffle(chosen), i: 0, ans: [] };
+  }
+  function saveProg() { write(K.prog, { ids: run.qs.map(function (q) { return q.id; }), i: run.i, ans: run.ans }); }
+
+  function analyse(qs, ans) {
+    var byAx = {};
+    qs.forEach(function (q, i) {
+      var v = ans[i]; if (v == null) return;
+      var o = byAx[q.ax] = byAx[q.ax] || { b: [], a: [], items: [] };
+      if (q.t === 'b') o.b.push(v); else o.a.push(v);
+      o.items.push({ q: q, v: v });
+    });
+    var rows = Object.keys(byAx).map(function (ax) {
+      var o = byAx[ax];
+      var belief = o.b.length ? mean(o.b) : null;
+      var act = o.a.length ? mean(o.a) : null;
+      var consist = act == null ? null : (3 - act);
+      return { ax: ax, belief: belief, act: act, consist: consist, gap: (belief != null && consist != null) ? (belief - consist) : null, items: o.items };
+    });
+    rows.sort(function (x, y) { return Math.abs(y.gap || 0) - Math.abs(x.gap || 0); });
+    return rows;
+  }
+  function band(row) {
+    var a = AX[row.ax];
+    if (row.gap != null && row.gap >= 0.75) return a.over;
+    if (row.gap != null && row.gap <= -0.75) return a.under;
+    var base = row.belief != null ? row.belief : (row.consist != null ? row.consist : 1.5);
+    if (base >= 2.3) return a.high;
+    if (base <= 1) return a.low;
+    return a.mid;
   }
   function bestWorst(rows) {
     var withScore = rows.map(function (r) {
@@ -232,10 +385,13 @@
     if (!run) { run = newSession(); }
     var q = run.qs[run.i];
     var pct = Math.round((run.i / run.qs.length) * 100);
+    var sit = q.t === 'a';
+    var kicker = sit ? (q.ax === 'moral' ? 'معضلة أخلاقية' : 'موقف') : 'عن نفسك';
+    var ask = sit ? (q.ax === 'moral' ? 'ماذا تختار؟' : 'ماذا تفعل؟') : 'إلى أي مدى توافق؟';
     var h = '<section class="view"><div class="wrap q-wrap">' +
       '<div class="q-head"><span class="q-count"><bdi dir="ltr">' + (run.i + 1) + ' / ' + run.qs.length + '</bdi></span><span class="q-axis">' + esc(AX[q.ax] ? AX[q.ax].name : '') + '</span></div>' +
       '<div class="q-bar"><i style="width:' + pct + '%"></i></div>' +
-      '<div class="q-card"><p class="q-text">' + esc(q.q) + '</p><div class="opts">';
+      '<div class="q-card"><span class="q-kicker">' + kicker + '</span><p class="q-text">' + esc(q.q) + '</p><p class="q-ask">' + ask + '</p><div class="opts">';
     q.o.forEach(function (o, idx) {
       h += '<button class="opt" data-act="ans" data-v="' + idx + '"><span class="opt-n">' + (idx + 1) + '</span><span>' + esc(otxt(o)) + '</span></button>';
     });
@@ -338,6 +494,16 @@
   });
   var tb = document.getElementById('themeBtn');
   if (tb) tb.addEventListener('click', toggleTheme);
+  (function addMute() {
+    var head = document.querySelector('.site-head');
+    if (!head || document.getElementById('muteBtn')) return;
+    var b = document.createElement('button');
+    b.id = 'muteBtn'; b.type = 'button'; b.className = 'theme-btn mute-btn';
+    b.innerHTML = '<span class="theme-dot" aria-hidden="true"></span><span class="theme-label">الصوت</span>';
+    b.addEventListener('click', toggleMute);
+    if (tb && tb.parentNode === head) head.insertBefore(b, tb); else head.appendChild(b);
+    paintMute();
+  })();
   window.addEventListener('hashchange', render);
   render();
 })();
