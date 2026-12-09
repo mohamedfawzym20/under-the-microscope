@@ -1,17 +1,19 @@
-/* أنت تحت المجهر — المحرك: جلسة من ١٠ أسئلة ثم تحليل */
+/* أنت تحت المجهر — المحرك: اسم ← ١٠ أسئلة ← تحليل */
 (function () {
   'use strict';
   var POOL = window.POOL || [], AXES = window.AXES || [];
   var AX = {}; AXES.forEach(function (a) { AX[a.id] = a; });
   var app = document.getElementById('app');
-  var K = { prog: 'utm2_prog', res: 'utm2_results', theme: 'utm_theme_v1' };
+  var K = { prog: 'utm2_prog', res: 'utm2_results', theme: 'utm_theme_v1', name: 'utm2_name' };
   var N = 10;
+  var SITE = 'أنت تحت المجهر';
 
   function read(k, d) { try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }
   function write(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function mean(a) { if (!a.length) return 0; var s = 0; for (var i = 0; i < a.length; i++) s += a[i]; return s / a.length; }
   function shuffle(a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+  function siteUrl() { return location.origin + location.pathname; }
 
   function applyTheme(t) { document.documentElement.setAttribute('data-theme', t); var b = document.getElementById('themeBtn'); if (b) b.querySelector('.theme-label').textContent = t === 'night' ? 'ليلي' : 'نهاري'; }
   function toggleTheme() { var t = document.documentElement.getAttribute('data-theme') === 'night' ? 'day' : 'night'; write(K.theme, t); applyTheme(t); }
@@ -82,29 +84,72 @@
     if (!b || !a) return null;
     return { claim: b.q.o[b.v].t, claimQ: b.q.q, act: a.q.o[a.v].t, actQ: a.q.q };
   }
-  function buildResult(qs, ans) {
+  function buildResult(qs, ans, name) {
     var rows = analyse(qs, ans);
     var top = rows[0];
     var bw = bestWorst(rows);
     var title = top && top.gap != null && Math.abs(top.gap) >= 0.75
       ? (top.gap > 0 ? 'المسافة بين قولك وفعلك: ' + AX[top.ax].name : 'أنت أفضل مما تقول عن نفسك: ' + AX[top.ax].name)
       : (bw.top ? 'أقرب شيء إلى ما أنت عليه: ' + AX[bw.top.ax].name : 'تحليل جلستك');
-    var lines = rows.slice(0, 3).map(band);
     var ev = evidence(top);
     var out = {
-      id: 'r' + Date.now(), at: Date.now(), n: qs.length,
-      title: title, lines: lines,
+      id: 'r' + Date.now(), at: Date.now(), n: qs.length, name: name || '',
+      title: title, lines: rows.slice(0, 3).map(band),
       contra: (ev && top && top.gap != null) ? { text: top.gap > 0 ? AX[top.ax].over : AX[top.ax].under, claim: ev.claim, claimQ: ev.claimQ, act: ev.act, actQ: ev.actQ } : null,
       rev: (bw.low ? AX[bw.low.ax].rev : []).concat(top ? AX[top.ax].rev.slice(0, 1) : []),
       final: top ? AX[top.ax].final : '',
-      strong: bw.top ? AX[bw.top.ax].high : '',
-      rows: rows.map(function (r) { return { ax: r.ax, name: AX[r.ax].name, belief: r.belief, consist: r.consist, gap: r.gap }; })
+      strong: bw.top ? AX[bw.top.ax].high : ''
     };
     var all = read(K.res, []); all.push(out); write(K.res, all.slice(-30));
     return out;
   }
 
+  /* ---------- share image ---------- */
+  function makeImage(r) {
+    var W = 1080, H = 1350, c = document.createElement('canvas');
+    c.width = W; c.height = H;
+    var x = c.getContext('2d');
+    x.fillStyle = '#0b0a09'; x.fillRect(0, 0, W, H);
+    var g = x.createRadialGradient(W / 2, 260, 40, W / 2, 260, 620);
+    g.addColorStop(0, 'rgba(201,168,106,0.20)'); g.addColorStop(1, 'rgba(11,10,9,0)');
+    x.fillStyle = g; x.fillRect(0, 0, W, 760);
+    x.strokeStyle = 'rgba(201,168,106,0.45)'; x.lineWidth = 3;
+    x.strokeRect(60, 60, W - 120, H - 120);
+    x.textAlign = 'center'; x.direction = 'rtl';
+    x.fillStyle = '#c9a86a'; x.font = '500 40px "IBM Plex Sans Arabic", sans-serif';
+    x.fillText('أنت تحت المجهر', W / 2, 190);
+    x.fillStyle = 'rgba(236,227,211,0.55)'; x.font = '300 22px "IBM Plex Sans Arabic", sans-serif';
+    x.fillText('YOU UNDER THE MICROSCOPE', W / 2, 235);
+    x.fillStyle = '#ece3d3'; x.font = '700 58px "Amiri", serif';
+    var name = r.name ? 'يا ' + r.name : 'تحليلك';
+    x.fillText(name, W / 2, 400);
+    x.fillStyle = '#c9a86a'; x.font = '500 40px "IBM Plex Sans Arabic", sans-serif';
+    wrap(x, r.title, W / 2, 520, W - 220, 62);
+    x.fillStyle = '#ded3c0'; x.font = '400 30px "IBM Plex Sans Arabic", sans-serif';
+    wrap(x, (r.lines[0] || '').slice(0, 190), W / 2, 760, W - 240, 48);
+    if (r.contra) {
+      x.fillStyle = 'rgba(236,227,211,0.72)'; x.font = '300 26px "IBM Plex Sans Arabic", sans-serif';
+      wrap(x, '«' + r.contra.claim + '» … ثم «' + r.contra.act + '»', W / 2, 1010, W - 260, 42);
+    }
+    x.fillStyle = 'rgba(236,227,211,0.5)'; x.font = '300 24px "IBM Plex Sans Arabic", sans-serif';
+    x.fillText(siteUrl().replace(/^https?:\/\//, ''), W / 2, H - 170);
+    x.fillStyle = 'rgba(201,168,106,0.75)'; x.font = '400 22px "IBM Plex Sans Arabic", sans-serif';
+    x.fillText('( فكرة Mohamed Fawzy )', W / 2, H - 110);
+    return c.toDataURL('image/png');
+  }
+  function wrap(ctx, text, cx, y, maxW, lh) {
+    var words = String(text).split(' '), line = '', lines = [];
+    words.forEach(function (w) {
+      var t = line ? line + ' ' + w : w;
+      if (ctx.measureText(t).width > maxW && line) { lines.push(line); line = w; } else line = t;
+    });
+    if (line) lines.push(line);
+    lines.slice(0, 6).forEach(function (l, i) { ctx.fillText(l, cx, y + i * lh); });
+  }
+
+  /* ---------- views ---------- */
   function viewHome() {
+    var savedName = read(K.name, '');
     return '<section class="view"><div class="hero">' +
       '<div class="hero-reticle" aria-hidden="true"><span></span><span></span><span></span></div>' +
       '<h1>أنت تحت المجهر</h1>' +
@@ -112,7 +157,18 @@
       '<p class="tagline">تعتقد أنك تعرف نفسك جيدًا؟ لنختبر ذلك.</p>' +
       '<p class="foot-author" style="margin:14px 0 0;font-size:14px;letter-spacing:.3px">( فكرة Mohamed Fawzy )</p>' +
       '<p class="lede" style="margin-top:18px">عشر أسئلة تُختار لك عشوائيًا من بنك أسئلة كبير. لا نتيجة قبل السؤال الأخير، والتحليل يُبنى من إجاباتك أنت.</p>' +
-      '<div class="hero-cta"><a class="btn big" href="#/s" data-act="start">ابدأ الجلسة</a></div>' +
+      '<div class="hero-cta"><a class="btn big" href="#/n">' + (savedName ? 'ابدأ جلسة جديدة' : 'ابدأ الجلسة') + '</a></div>' +
+      '</div></section>';
+  }
+  function viewName() {
+    var savedName = read(K.name, '');
+    return '<section class="view"><div class="wrap name-wrap">' +
+      '<span class="kicker">قبل أن نبدأ</span>' +
+      '<h2 class="name-title">ما اسمك؟</h2>' +
+      '<p class="name-sub">سنستخدمه في تحليلك فقط، ويبقى على جهازك.</p>' +
+      '<input id="nameInput" class="name-input" type="text" maxlength="24" autocomplete="off" placeholder="اكتب اسمك" value="' + esc(savedName) + '">' +
+      '<div class="btn-row" style="margin-top:18px"><button class="btn big" data-act="setname">ابدأ الأسئلة</button></div>' +
+      '<p class="q-note" style="margin-top:16px">١٠ أسئلة، بلا مؤقت. أجب بأقرب شيء إليك، لا بالشيء الذي تتمنى أن يكون صحيحًا.</p>' +
       '</div></section>';
   }
   function viewSession() {
@@ -120,7 +176,7 @@
     var q = run.qs[run.i];
     var pct = Math.round((run.i / run.qs.length) * 100);
     var h = '<section class="view"><div class="wrap q-wrap">' +
-      '<div class="q-head"><span class="q-count">' + (run.i + 1) + ' من ' + run.qs.length + '</span></div>' +
+      '<div class="q-head"><span class="q-count">' + (run.i + 1) + ' من ' + run.qs.length + '</span><span class="q-axis">' + esc(AX[q.ax] ? AX[q.ax].name : '') + '</span></div>' +
       '<div class="q-bar"><i style="width:' + pct + '%"></i></div>' +
       '<div class="q-card"><p class="q-text">' + esc(q.q) + '</p><div class="opts">';
     q.o.forEach(function (o, idx) {
@@ -133,8 +189,12 @@
     var all = read(K.res, []), r = null;
     for (var i = all.length - 1; i >= 0; i--) if (all[i].id === id) r = all[i];
     if (!r) return '<section class="view"><div class="wrap" style="padding-top:40px"><p class="empty">لا توجد نتيجة بهذا الرقم. <a href="#/" style="color:var(--gold)">ابدأ جلسة جديدة</a>.</p></div></section>';
+    var who = r.name ? 'يا ' + esc(r.name) + '،' : '';
+    var shareText = (r.name ? r.name + ' — ' : '') + r.title + '\n' + SITE + '\n' + siteUrl();
     var h = '<section class="view"><div class="wrap res-wrap">' +
-      '<div class="res-head"><span class="kicker">تحليل جلستك</span><h1 class="res-title">' + esc(r.title) + '</h1></div>' +
+      '<div class="res-head"><span class="kicker">تحليل جلستك</span>' +
+      (who ? '<p class="res-hello">' + who + '</p>' : '') +
+      '<h1 class="res-title">' + esc(r.title) + '</h1></div>' +
       '<div class="block"><h3>ما ظهر في إجاباتك</h3>';
     r.lines.forEach(function (l) { h += '<p>' + esc(l) + '</p>'; });
     h += '</div>';
@@ -150,7 +210,11 @@
       h += '</ul></div>';
     }
     if (r.final) h += '<div class="block final-block"><h3>سؤال أخير</h3><p class="final-q">' + esc(r.final) + '</p></div>';
-    h += '<div class="btn-row" style="margin-top:26px"><a class="btn" href="#/s" data-act="start">جلسة أخرى بأسئلة مختلفة</a><a class="btn ghost" href="#/">الرئيسية</a></div>';
+    h += '<div class="block share-block"><h3>شارك نتيجتك</h3><p>أرسل التحليل لصديق، أو احفظ الصورة.</p>' +
+      '<div class="btn-row"><button class="btn small" data-act="share" data-id="' + r.id + '">مشاركة</button>' +
+      '<a class="btn ghost small" target="_blank" rel="noopener" href="https://wa.me/?text=' + encodeURIComponent(shareText) + '">واتساب</a>' +
+      '<button class="btn ghost small" data-act="img" data-id="' + r.id + '">حفظ الصورة</button></div></div>';
+    h += '<div class="btn-row" style="margin-top:26px"><a class="btn" href="#/n" data-act="restart">جلسة أخرى بأسئلة مختلفة</a><a class="btn ghost" href="#/">الرئيسية</a></div>';
     h += '<p class="q-note" style="margin-top:18px">تحليل هذه الجلسة محفوظ على جهازك وحده. لا سيرفر ولا حساب.</p>';
     h += '</div></section>';
     return h;
@@ -161,26 +225,51 @@
     var html = '';
     if (h.indexOf('/r/') === 0) html = viewResult(h.slice(3));
     else if (h === '/s') html = viewSession();
+    else if (h === '/n') html = viewName();
     else html = viewHome();
     app.innerHTML = html;
     window.scrollTo(0, 0);
+    var ni = document.getElementById('nameInput');
+    if (ni) setTimeout(function () { ni.focus(); }, 120);
   }
+  function resultById(id) { var all = read(K.res, []); for (var i = all.length - 1; i >= 0; i--) if (all[i].id === id) return all[i]; return null; }
+
   document.addEventListener('click', function (e) {
     var el = e.target.closest('[data-act]');
     if (!el) return;
     var act = el.getAttribute('data-act');
-    if (act === 'start') { run = newSession(); saveProg(); }
+    if (act === 'setname') {
+      var v = (document.getElementById('nameInput') || {}).value || '';
+      v = v.trim().slice(0, 24);
+      write(K.name, v);
+      run = newSession(); saveProg();
+      location.hash = '#/s'; render(); return;
+    }
+    if (act === 'restart') { run = newSession(); saveProg(); }
     else if (act === 'ans') {
-      var v = parseInt(el.getAttribute('data-v'), 10);
-      run.ans[run.i] = v;
+      var vv = parseInt(el.getAttribute('data-v'), 10);
+      run.ans[run.i] = vv;
       run.i++;
       if (run.i >= run.qs.length) {
-        var r = buildResult(run.qs, run.ans);
+        var r = buildResult(run.qs, run.ans, read(K.name, ''));
         run = null; write(K.prog, null);
         location.hash = '#/r/' + r.id;
         return;
       }
       saveProg(); render(); return;
+    }
+    else if (act === 'img') {
+      var rr = resultById(el.getAttribute('data-id'));
+      if (!rr) return;
+      var a = document.createElement('a');
+      a.href = makeImage(rr); a.download = 'nataeij-under-the-microscope.png'; a.click();
+    }
+    else if (act === 'share') {
+      var rs = resultById(el.getAttribute('data-id'));
+      if (!rs) return;
+      var txt = (rs.name ? rs.name + ' — ' : '') + rs.title + '\n' + SITE + '\n' + siteUrl();
+      if (navigator.share) { navigator.share({ title: SITE, text: txt }).catch(function () {}); }
+      else { window.open('https://wa.me/?text=' + encodeURIComponent(txt), '_blank'); }
     }
   });
   var tb = document.getElementById('themeBtn');
