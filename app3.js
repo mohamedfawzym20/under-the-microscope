@@ -99,7 +99,7 @@
     paintMute();
   }
   document.addEventListener('click', function (e) {
-    var startBtn = e.target && e.target.closest ? e.target.closest('.hero-cta a, [data-act="setname"], [data-act="restart"]') : null;
+    var startBtn = e.target && e.target.closest ? e.target.closest('.hero-cta a, [data-act="restart"]') : null;
     if (startBtn) playWelcome();
   }, false);
 
