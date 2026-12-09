@@ -157,6 +157,7 @@
       '<span class="latin">YOU UNDER THE MICROSCOPE</span>' +
       '<p class="tagline">تعتقد أنك تعرف نفسك جيدًا؟ لنختبر ذلك.</p>' +
       '<p class="foot-author" style="margin:14px 0 0;font-size:14px;letter-spacing:.3px">( فكرة Mohamed Fawzy )</p>' +
+      '<p class="foot-fb-line" style="margin:4px 0 0;font-size:12px"><a class="foot-fb" href="https://www.facebook.com/mohamedfawzyelsisy1" target="_blank" rel="noopener">فيسبوك</a></p>' +
       '<p class="lede" style="margin-top:18px">عشر أسئلة تُختار لك عشوائيًا من بنك أسئلة كبير. لا نتيجة قبل السؤال الأخير، والتحليل يُبنى من إجاباتك أنت.</p>' +
       '<div class="hero-cta"><a class="btn big" href="#/n">' + (savedName ? 'ابدأ جلسة جديدة' : 'ابدأ الجلسة') + '</a></div>' +
       '</div></section>';
