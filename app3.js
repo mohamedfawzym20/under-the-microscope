@@ -6,6 +6,48 @@
   var app = document.getElementById('app');
   var K = { prog: 'utm3_prog', res: 'utm2_results', theme: 'utm_theme_v1', name: 'utm2_name' };
   var N = 10;
+  var QUIPS = [
+    'إجابة سريعة… واضح إنك عشت الموقف ده قبل كده.',
+    'ماشي. سجلناها. ربنا يستر.',
+    'الإجابة دي بتقول عنك أكتر مما تحب، بس ماشي.',
+    'حلو. خلينا نكمل ونشوف آخرتها.',
+    'مش هعلّق… بس عيني عليك.',
+    'دي إجابة إنسان محترم. أو إنسان بيعرف يختار الإجابة المحترمة.',
+    'تمام. الجهاز بيسجل كل حاجة، حتى التردد.',
+    'لو كنت متوقع مدح، لسه بدري.',
+    'إجابة نظيفة. مش متأكد إنت صادق ولا شاطر في الاختبارات.',
+    'بص، أنا مش دكتور. أنا مجرد صفحة ويب بتحكم عليك.',
+    'دي كانت أسرع من اللازم. خد وقتك، إحنا مش مستعجلين.',
+    'طيب. الحاجة اللي قلتها دي هتفضل معانا لحد الآخر.',
+    'مفيش إجابة غلط، فيه إجابات هتتقال عليك في التحليل.',
+    'سؤال صعب؟ ده لأنه مش عن حد تاني.',
+    'أنا شفت إجابات أغرب من كده، بس مش كتير.',
+    'إجابة من القلب. أو من المكان اللي بيحسب فيه المصلحة.',
+    'خلينا نسجّل: إنت اخترت ده. مش أنا.',
+    'لو ده رأيك الحقيقي، فإنت أجرأ من نص اللي بيدخلوا هنا.',
+    'إجابة محترمة… خايف بس تكون محترمة زيادة عن اللزوم.',
+    'سؤال ورا سؤال، والوش بيتكشف لوحده.',
+    'مفيش حد شايفك. ده أحسن وقت تبقى صادق.',
+    'واضح إنك بتفكر. ده في حد ذاته حاجة كويسة.',
+    'الإجابة دي كانت مدروسة… أو متعلمة من تجارب قديمة.',
+    'سجلناها. هنفتكرها في الآخر.',
+    'خد نفس. لسه فيه أسئلة هتضايقك أكتر.',
+    'إجابتك دي هتتقال في التحليل بصيغة أرقى شوية.',
+    'ماشي يا معلم، كمّل.',
+    'كل واحد بيدخل هنا بيقول إنه صادق. مش كلهم بيطلعوا كده.',
+    'دي إجابة حد عارف نفسه… أو حد بيعرف يخبّي كويس.',
+    'مش هقولك صح ولا غلط. أنا بس بجمع.',
+    'المواقف دي بتكشف اللي الكلام بيخفيه.',
+    'لو إجابتك دي أثرت فيك، يبقى السؤال شغال.',
+    'لسه فاضل شوية. اصبر، التحليل بيستاهل.',
+    'إجابة هادية جدًا لسؤال مش هادي.',
+    'إحنا بنتعلم عنك من الاختيارات، مش من الكلام.',
+    'تمام. سؤال جديد، ومزاج جديد.'
+  ];
+  var CERT_TITLES = ['أنت رسميًا مريض نفسي درجة أولى', 'شهادة رسمية: مريض نفسي درجة أولى', 'إقرار معتمد: مريض نفسي درجة أولى'];
+  var CERT_SUBS = ['صادرة بناءً على عشر إجابات مش على أي أساس علمي.', 'شهادة للضحك والاعتبار، مش تشخيص طبي.', 'معتمدة من قسم المجهر، ومش معتمدة من أي دكتور.', 'الدرجة الأولى في اللف والدوران، بمزاج رفيع.'];
+  function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
+  function todayAr() { try { return new Date().toLocaleDateString('ar-EG', { day: 'numeric', month: 'long', year: 'numeric' }); } catch (e) { return ''; } }
   var SITE = 'أنت تحت المجهر';
 
   function read(k, d) { try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }
@@ -135,7 +177,7 @@
     while (chosen.length < N && sit.length) { var s1 = sit.pop(); if (!used[s1.id]) { used[s1.id] = 1; chosen.push(s1); } }
     var rest = shuffle(POOL.filter(function (q) { return !used[q.id]; }));
     while (chosen.length < N && rest.length) { var s2 = rest.pop(); used[s2.id] = 1; chosen.push(s2); }
-    return { qs: shuffle(chosen), i: 0, ans: [] };
+    return { qs: shuffle(chosen), i: 0, ans: [], quips: shuffle(QUIPS.slice()).slice(0, N) };
   }
   function saveProg() { write(K.prog, { ids: run.qs.map(function (q) { return q.id; }), i: run.i, ans: run.ans }); }
 
@@ -181,6 +223,17 @@
     if (!b || !a) return null;
     return { claim: otxt(b.q.o[b.v]), claimQ: b.q.q, act: otxt(a.q.o[a.v]), actQ: a.q.q };
   }
+  function compareLine(rows) {
+    var scored = rows.map(function (r) {
+      var s = (r.belief != null && r.consist != null) ? (r.belief + r.consist) / 2 : (r.belief != null ? r.belief : (r.consist != null ? r.consist : 1.5));
+      return { ax: r.ax, s: s };
+    }).sort(function (a, b) { return b.s - a.s; });
+    if (!scored.length || !AX[scored[0].ax]) return '';
+    var below = scored.filter(function (z) { return z.s < scored[0].s; }).length;
+    var name = AX[scored[0].ax].name;
+    if (below === 0) return 'محاورك في الجلسة دي طلعت متقاربة، ومفيش محور سابق الباقي بوضوح.';
+    return 'في جلستك دي، ' + name + ' طلع أعلى من ' + below + ' من ' + (scored.length - 1) + ' محاور اتقاست معاك.';
+  }
   function buildResult(qs, ans, name) {
     var rows = analyse(qs, ans);
     var top = rows[0];
@@ -195,10 +248,71 @@
       contra: (ev && top && top.gap != null) ? { text: top.gap > 0 ? AX[top.ax].over : AX[top.ax].under, claim: ev.claim, claimQ: ev.claimQ, act: ev.act, actQ: ev.actQ } : null,
       rev: (bw.low ? AX[bw.low.ax].rev : []).concat(top ? AX[top.ax].rev.slice(0, 1) : []),
       final: top ? AX[top.ax].final : '',
-      strong: bw.top ? AX[bw.top.ax].high : ''
+      strong: bw.top ? AX[bw.top.ax].high : '',
+      cert: pick(CERT_TITLES), certSub: pick(CERT_SUBS), date: todayAr(), compare: compareLine(rows)
     };
     var all = read(K.res, []); all.push(out); write(K.res, all.slice(-30));
     return out;
+  }
+
+  function makeCert(r) {
+    var W = 1000, H = 1400, c = document.createElement('canvas');
+    c.width = W; c.height = H;
+    var x = c.getContext('2d');
+    x.fillStyle = '#0b0a09'; x.fillRect(0, 0, W, H);
+    var g = x.createRadialGradient(W / 2, 420, 60, W / 2, 420, 700);
+    g.addColorStop(0, 'rgba(201,168,106,0.18)'); g.addColorStop(1, 'rgba(11,10,9,0)');
+    x.fillStyle = g; x.fillRect(0, 0, W, 900);
+    x.strokeStyle = 'rgba(201,168,106,0.7)'; x.lineWidth = 4; x.strokeRect(56, 56, W - 112, H - 112);
+    x.strokeStyle = 'rgba(201,168,106,0.3)'; x.lineWidth = 1; x.strokeRect(78, 78, W - 156, H - 156);
+    x.textAlign = 'center'; x.direction = 'rtl';
+    x.fillStyle = '#c9a86a'; x.font = '500 34px "IBM Plex Sans Arabic", sans-serif';
+    x.fillText('أنت تحت المجهر', W / 2, 190);
+    x.fillStyle = 'rgba(236,227,211,0.5)'; x.font = '300 20px "IBM Plex Sans Arabic", sans-serif';
+    x.fillText('YOU UNDER THE MICROSCOPE', W / 2, 228);
+    x.fillStyle = 'rgba(236,227,211,0.75)'; x.font = '400 26px "IBM Plex Sans Arabic", sans-serif';
+    x.fillText('شهادة رسمية', W / 2, 340);
+    x.fillStyle = '#ece3d3'; x.font = '700 60px "Amiri", serif';
+    wrap(x, r.cert || CERT_TITLES[0], W / 2, 450, W - 200, 78);
+    x.fillStyle = '#c9a86a'; x.font = '600 44px "IBM Plex Sans Arabic", sans-serif';
+    x.fillText(r.name ? 'باسم: ' + r.name : 'باسم صاحب الجلسة', W / 2, 700);
+    x.fillStyle = 'rgba(236,227,211,0.7)'; x.font = '400 26px "IBM Plex Sans Arabic", sans-serif';
+    wrap(x, r.title || '', W / 2, 790, W - 260, 44);
+    x.fillStyle = 'rgba(236,227,211,0.55)'; x.font = '300 24px "IBM Plex Sans Arabic", sans-serif';
+    wrap(x, r.certSub || CERT_SUBS[0], W / 2, 920, W - 300, 40);
+    x.beginPath(); x.arc(W - 230, 1090, 74, 0, Math.PI * 2);
+    x.strokeStyle = 'rgba(201,168,106,0.85)'; x.lineWidth = 4; x.stroke();
+    x.beginPath(); x.arc(W - 230, 1090, 60, 0, Math.PI * 2);
+    x.strokeStyle = 'rgba(201,168,106,0.4)'; x.lineWidth = 2; x.stroke();
+    x.fillStyle = 'rgba(201,168,106,0.9)'; x.font = '500 20px "IBM Plex Sans Arabic", sans-serif';
+    x.fillText('ختم', W - 230, 1082); x.fillText('المجهر', W - 230, 1110);
+    x.fillStyle = 'rgba(236,227,211,0.6)'; x.font = '300 24px "IBM Plex Sans Arabic", sans-serif';
+    x.fillText(r.date || todayAr(), 300, 1100);
+    x.fillStyle = 'rgba(236,227,211,0.4)'; x.font = '300 20px "IBM Plex Sans Arabic", sans-serif';
+    x.fillText(siteUrl().replace(/^https?:\/\//, ''), W / 2, 1230);
+    x.fillText('( فكرة Mohamed Fawzy )', W / 2, 1275);
+    return c.toDataURL('image/png');
+  }
+
+  var counted = false;
+  function loadCounter() {
+    var el = document.getElementById('counter'); if (!el || counted) return;
+    try {
+      var d = new Date();
+      var key = 'd' + d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
+      var ctl = window.AbortController ? new AbortController() : null;
+      var t = setTimeout(function () { if (ctl) ctl.abort(); }, 3000);
+      fetch('/api/count?d=' + key, ctl ? { signal: ctl.signal } : undefined)
+        .then(function (res) { return res.json(); })
+        .then(function (j) {
+          clearTimeout(t);
+          if (j && typeof j.value === 'number' && j.value > 0) {
+            counted = true;
+            el.textContent = 'النهاردة اتفتح الاختبار ' + j.value.toLocaleString('ar-EG') + ' مرة، وإنت واحد منهم.';
+          }
+        })
+        .catch(function () { clearTimeout(t); });
+    } catch (e) {}
   }
 
   /* ---------- share image ---------- */
@@ -228,6 +342,18 @@
       x.fillStyle = 'rgba(236,227,211,0.72)'; x.font = '300 26px "IBM Plex Sans Arabic", sans-serif';
       wrap(x, '«' + r.contra.claim + '» … ثم «' + r.contra.act + '»', W / 2, 1010, W - 260, 42);
     }
+    /* شهادة مصغّرة جوه صورة المشاركة */
+    var cy = H - 330;
+    x.strokeStyle = 'rgba(201,168,106,0.55)'; x.lineWidth = 2;
+    x.strokeRect(120, cy, W - 240, 120);
+    x.fillStyle = '#c9a86a'; x.font = '600 30px "IBM Plex Sans Arabic", sans-serif';
+    x.fillText(r.cert || CERT_TITLES[0], W / 2, cy + 50);
+    x.fillStyle = 'rgba(236,227,211,0.7)'; x.font = '300 22px "IBM Plex Sans Arabic", sans-serif';
+    x.fillText((r.name ? 'باسم ' + r.name + ' · ' : '') + (r.date || todayAr()), W / 2, cy + 90);
+    x.beginPath(); x.arc(180, cy + 60, 40, 0, Math.PI * 2);
+    x.strokeStyle = 'rgba(201,168,106,0.8)'; x.lineWidth = 3; x.stroke();
+    x.fillStyle = 'rgba(201,168,106,0.85)'; x.font = '400 18px "IBM Plex Sans Arabic", sans-serif';
+    x.fillText('ختم', 180, cy + 56); x.fillText('المجهر', 180, cy + 78);
     x.fillStyle = 'rgba(236,227,211,0.5)'; x.font = '300 24px "IBM Plex Sans Arabic", sans-serif';
     x.fillText(siteUrl().replace(/^https?:\/\//, ''), W / 2, H - 170);
     x.fillStyle = 'rgba(201,168,106,0.75)'; x.font = '400 22px "IBM Plex Sans Arabic", sans-serif';
@@ -283,7 +409,11 @@
     q.o.forEach(function (o, idx) {
       h += '<button class="opt" data-act="ans" data-v="' + idx + '"><span class="opt-n">' + (idx + 1) + '</span><span>' + esc(otxt(o)) + '</span></button>';
     });
-    h += '</div></div></div></section>';
+    h += '</div></div>';
+    if (!run.quips) run.quips = shuffle(QUIPS.slice()).slice(0, N);
+    var qp = run.quips[run.i - 1];
+    if (run.i > 0 && qp) h += '<p class="quip">' + esc(qp) + '</p>';
+    h += '</div></section>';
     return h;
   }
   function viewResult(id) {
@@ -311,6 +441,14 @@
       h += '</ul></div>';
     }
     if (r.final) h += '<div class="block final-block"><h3>سؤال أخير</h3><p class="final-q">' + esc(r.final) + '</p></div>';
+    if (r.compare) h += '<div class="block"><h3>مقارنة داخل جلستك</h3><p>' + esc(r.compare) + '</p><p class="counter" id="counter"></p></div>';
+    h += '<div class="block cert-block"><h3>شهادة الجلسة</h3>' +
+      '<div class="cert"><span class="cert-seal">درجة أولى</span>' +
+      '<p class="cert-title">' + esc(r.cert || CERT_TITLES[0]) + '</p>' +
+      '<p class="cert-name">' + (r.name ? 'باسم: ' + esc(r.name) : 'باسم صاحب الجلسة') + '</p>' +
+      '<p class="cert-sub">' + esc(r.certSub || CERT_SUBS[0]) + '</p>' +
+      '<p class="cert-date">' + esc(r.date || todayAr()) + '</p></div>' +
+      '<div class="btn-row" style="margin-top:14px"><button class="btn small" data-act="cert" data-id="' + r.id + '">احفظ الشهادة</button></div></div>';
     h += '<div class="block share-block"><h3>شارك نتيجتك</h3><p>أرسل التحليل لصديق، أو احفظ الصورة.</p>' +
       '<div class="btn-row"><button class="btn small" data-act="share" data-id="' + r.id + '">مشاركة</button>' +
       '<a class="btn ghost small" target="_blank" rel="noopener" href="https://wa.me/?text=' + encodeURIComponent(shareText) + '">واتساب</a>' +
@@ -328,6 +466,7 @@
     if (h.indexOf('/r/') === 0) {
       html = viewResult(h.slice(3));
       if (h !== lastResHash) { lastResHash = h; sfx('reveal'); playEnd(); confetti(); }
+      if (h.indexOf('#/r/') === 0) loadCounter();
     }
     else if (h === '/s') html = viewSession();
     else if (h === '/n') html = viewName();
@@ -370,6 +509,13 @@
       if (!rr) return;
       var a = document.createElement('a');
       a.href = makeImage(rr); a.download = 'nataeij-under-the-microscope.png'; a.click();
+    }
+    else if (act === 'cert') {
+      sfx('share');
+      var rc = resultById(el.getAttribute('data-id'));
+      if (!rc) return;
+      var ca = document.createElement('a');
+      ca.href = makeCert(rc); ca.download = 'shahada-under-the-microscope.png'; ca.click();
     }
     else if (act === 'share') {
       sfx('share');
