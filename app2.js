@@ -10,6 +10,7 @@
 
   function read(k, d) { try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }
   function write(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  function otxt(o) { return typeof o === 'string' ? o : (o && o.t != null ? String(o.t) : ''); }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function mean(a) { if (!a.length) return 0; var s = 0; for (var i = 0; i < a.length; i++) s += a[i]; return s / a.length; }
   function shuffle(a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
@@ -82,7 +83,7 @@
     row.items.forEach(function (it) { if (it.q.t === 'b' && (!b || it.v > b.v)) b = it; });
     row.items.forEach(function (it) { if (it.q.t === 'a' && (!a || it.v > a.v)) a = it; });
     if (!b || !a) return null;
-    return { claim: b.q.o[b.v].t, claimQ: b.q.q, act: a.q.o[a.v].t, actQ: a.q.q };
+    return { claim: otxt(b.q.o[b.v]), claimQ: b.q.q, act: otxt(a.q.o[a.v]), actQ: a.q.q };
   }
   function buildResult(qs, ans, name) {
     var rows = analyse(qs, ans);
@@ -180,7 +181,7 @@
       '<div class="q-bar"><i style="width:' + pct + '%"></i></div>' +
       '<div class="q-card"><p class="q-text">' + esc(q.q) + '</p><div class="opts">';
     q.o.forEach(function (o, idx) {
-      h += '<button class="opt" data-act="ans" data-v="' + idx + '"><span class="opt-n">' + (idx + 1) + '</span><span>' + esc(o.t) + '</span></button>';
+      h += '<button class="opt" data-act="ans" data-v="' + idx + '"><span class="opt-n">' + (idx + 1) + '</span><span>' + esc(otxt(o)) + '</span></button>';
     });
     h += '</div></div></div></section>';
     return h;
