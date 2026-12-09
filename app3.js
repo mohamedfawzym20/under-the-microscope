@@ -466,12 +466,12 @@
     if (h.indexOf('/r/') === 0) {
       html = viewResult(h.slice(3));
       if (h !== lastResHash) { lastResHash = h; sfx('reveal'); playEnd(); confetti(); }
-      if (h.indexOf('#/r/') === 0) loadCounter();
     }
     else if (h === '/s') html = viewSession();
     else if (h === '/n') html = viewName();
     else html = viewHome();
     app.innerHTML = html;
+    if (h.indexOf('/r/') === 0) loadCounter();
     window.scrollTo(0, 0);
     var ni = document.getElementById('nameInput');
     if (ni) setTimeout(function () { ni.focus(); }, 120);
