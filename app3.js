@@ -77,6 +77,16 @@
       if (pr && pr.catch) pr.catch(function () {});
     } catch (e) {}
   }
+  var EA = null;
+  function playEnd() {
+    try {
+      if (muted || !window.END_SRC) return;
+      if (!EA) { EA = new Audio(window.END_SRC); EA.preload = 'auto'; EA.volume = 0.9; }
+      try { EA.currentTime = 0; } catch (e) {}
+      var pr = EA.play();
+      if (pr && pr.catch) pr.catch(function () {});
+    } catch (e) {}
+  }
   function paintMute() {
     var b = document.getElementById('muteBtn'); if (!b) return;
     var l = b.querySelector('.theme-label'); if (l) l.textContent = muted ? 'الصوت مقفول' : 'الصوت';
@@ -85,6 +95,7 @@
   function toggleMute() {
     muted = !muted; write('utm3_mute', muted);
     try { if (muted && WA) { WA.pause(); WA.currentTime = 0; } } catch (e) {}
+    try { if (muted && EA) { EA.pause(); EA.currentTime = 0; } } catch (e) {}
     paintMute();
   }
   document.addEventListener('click', function (e) {
@@ -316,7 +327,7 @@
     var html = '';
     if (h.indexOf('/r/') === 0) {
       html = viewResult(h.slice(3));
-      if (h !== lastResHash) { lastResHash = h; sfx('reveal'); confetti(); }
+      if (h !== lastResHash) { lastResHash = h; sfx('reveal'); playEnd(); confetti(); }
     }
     else if (h === '/s') html = viewSession();
     else if (h === '/n') html = viewName();
