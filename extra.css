@@ -51,4 +51,18 @@
 
 /* ===== multi-line situation prompts ===== */
 .q-text{white-space:pre-line}
-@media (max-width:480px){.q-text{font-size:19px;line-height:1.7}.q-card{padding:20px 16px}}
+
+/* ===== spacing: everything sits inside a card with clear side margins ===== */
+@media (max-width:819px){ .wrap{padding:0 20px} }
+.q-wrap{padding:22px 20px 44px}
+.res-wrap{padding:30px 20px 48px}
+.name-wrap{padding:46px 20px 50px}
+@media (min-width:820px){ .q-wrap,.res-wrap,.name-wrap{padding-inline:28px} }
+@media (max-width:480px){
+  .q-card{padding:20px 18px;border-radius:16px}
+  .q-text{font-size:18.5px;line-height:1.8}
+  .opt{font-size:15.5px;line-height:1.6;padding:14px;gap:10px}
+  .q-head{padding-inline:2px}
+  .hero{padding:36px 2px 26px}
+  .site-foot{padding:24px 20px 36px}
+}
