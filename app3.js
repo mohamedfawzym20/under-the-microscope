@@ -71,9 +71,8 @@
   function playWelcome() {
     try {
       if (muted || !window.WELCOME_SRC) return;
-      if (window.sessionStorage && sessionStorage.getItem('utm3_welcomed')) return;
-      if (window.sessionStorage) sessionStorage.setItem('utm3_welcomed', '1');
       if (!WA) { WA = new Audio(window.WELCOME_SRC); WA.preload = 'auto'; WA.volume = 0.9; }
+      try { WA.currentTime = 0; } catch (e) {}
       var pr = WA.play();
       if (pr && pr.catch) pr.catch(function () {});
     } catch (e) {}
@@ -88,7 +87,10 @@
     try { if (muted && WA) { WA.pause(); WA.currentTime = 0; } } catch (e) {}
     paintMute();
   }
-  document.addEventListener('click', function firstTap() { playWelcome(); document.removeEventListener('click', firstTap); }, false);
+  document.addEventListener('click', function (e) {
+    var startBtn = e.target && e.target.closest ? e.target.closest('.hero-cta a, [data-act="setname"], [data-act="restart"]') : null;
+    if (startBtn) playWelcome();
+  }, false);
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function mean(a) { if (!a.length) return 0; var s = 0; for (var i = 0; i < a.length; i++) s += a[i]; return s / a.length; }
