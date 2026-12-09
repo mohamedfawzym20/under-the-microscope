@@ -48,3 +48,7 @@
 .q-head{flex-wrap:wrap;gap:6px 10px;align-items:baseline}
 .q-count{white-space:nowrap;unicode-bidi:isolate}
 .q-axis{white-space:normal;overflow-wrap:anywhere;max-width:72%;text-align:left;line-height:1.4}
+
+/* ===== multi-line situation prompts ===== */
+.q-text{white-space:pre-line}
+@media (max-width:480px){.q-text{font-size:19px;line-height:1.7}.q-card{padding:20px 16px}}
