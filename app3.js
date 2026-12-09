@@ -44,6 +44,13 @@
     'إحنا بنتعلم عنك من الاختيارات، مش من الكلام.',
     'تمام. سؤال جديد، ومزاج جديد.'
   ];
+  var SNARKS = [
+    { t: 'ماشي… كمّل.', f: 0 },
+    { t: 'هه. طبعًا.', f: 1 },
+    { t: 'الإجابة دي بتقول عنك حاجات… بس مش هنقولها دلوقتي.', f: 2 },
+    { t: 'كل الناس بتقول كده… وفاضلين زي ما هما.', f: 3 }
+  ];
+  var SNARK_TEXTS = SNARKS.map(function (s) { return s.t; });
   var CERT_TITLES = ['أنت رسميًا مريض نفسي درجة أولى', 'شهادة رسمية: مريض نفسي درجة أولى', 'إقرار معتمد: مريض نفسي درجة أولى'];
   var CERT_SUBS = ['صادرة بناءً على عشر إجابات مش على أي أساس علمي.', 'شهادة للضحك والاعتبار، مش تشخيص طبي.', 'معتمدة من قسم المجهر، ومش معتمدة من أي دكتور.', 'الدرجة الأولى في اللف والدوران، بمزاج رفيع.'];
   function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
@@ -129,6 +136,28 @@
       if (pr && pr.catch) pr.catch(function () {});
     } catch (e) {}
   }
+  var SN = {}, lastSnarkAt = -99;
+  function snarkSrc(text) {
+    for (var i = 0; i < SNARKS.length; i++) if (SNARKS[i].t === text) return SNARKS[i].f;
+    return -1;
+  }
+  function playSnark(text, qi) {
+    try {
+      if (muted) return;
+      var idx = snarkSrc(String(text || '').trim());
+      if (idx < 0) return;
+      if (qi - lastSnarkAt < 2) return;
+      var src = (window.SNARK_SRC || [])[idx];
+      if (!src) return;
+      lastSnarkAt = qi;
+      var a = SN[idx];
+      if (!a) { a = SN[idx] = new Audio(src); a.preload = 'auto'; a.volume = 0.55; }
+      try { a.currentTime = 0; } catch (e) {}
+      var pr = a.play();
+      if (pr && pr.catch) pr.catch(function () {});
+    } catch (e) {}
+  }
+  function stopSnarks() { for (var k in SN) { try { SN[k].pause(); SN[k].currentTime = 0; } catch (e) {} } }
   function paintMute() {
     var b = document.getElementById('muteBtn'); if (!b) return;
     var l = b.querySelector('.theme-label'); if (l) l.textContent = muted ? 'الصوت مقفول' : 'الصوت';
@@ -138,6 +167,7 @@
     muted = !muted; write('utm3_mute', muted);
     try { if (muted && WA) { WA.pause(); WA.currentTime = 0; } } catch (e) {}
     try { if (muted && EA) { EA.pause(); EA.currentTime = 0; } } catch (e) {}
+    if (muted) stopSnarks();
     paintMute();
   }
   document.addEventListener('click', function (e) {
@@ -177,7 +207,7 @@
     while (chosen.length < N && sit.length) { var s1 = sit.pop(); if (!used[s1.id]) { used[s1.id] = 1; chosen.push(s1); } }
     var rest = shuffle(POOL.filter(function (q) { return !used[q.id]; }));
     while (chosen.length < N && rest.length) { var s2 = rest.pop(); used[s2.id] = 1; chosen.push(s2); }
-    return { qs: shuffle(chosen), i: 0, ans: [], quips: shuffle(QUIPS.slice()).slice(0, N) };
+    return { qs: shuffle(chosen), i: 0, ans: [], quips: shuffle(QUIPS.concat(SNARK_TEXTS)).slice(0, N) };
   }
   function saveProg() { write(K.prog, { ids: run.qs.map(function (q) { return q.id; }), i: run.i, ans: run.ans }); }
 
@@ -418,7 +448,7 @@
       h += '<button class="opt" data-act="ans" data-v="' + idx + '"><span class="opt-n">' + (idx + 1) + '</span><span>' + esc(otxt(o)) + '</span></button>';
     });
     h += '</div></div>';
-    if (!run.quips) run.quips = shuffle(QUIPS.slice()).slice(0, N);
+    if (!run.quips) run.quips = shuffle(QUIPS.concat(SNARK_TEXTS)).slice(0, N);
     var qp = run.quips[run.i - 1];
     if (run.i > 0 && qp) h += '<p class="quip">' + esc(qp) + '</p>';
     h += '</div></section>';
@@ -480,6 +510,10 @@
     else html = viewHome();
     app.innerHTML = html;
     if (h.indexOf('/r/') === 0) loadCounter();
+    if (h === '/s' && run && run.i > 0) {
+      var qEl = document.querySelector('.quip');
+      if (qEl) playSnark(qEl.textContent, run.i);
+    }
     window.scrollTo(0, 0);
     var ni = document.getElementById('nameInput');
     if (ni) setTimeout(function () { ni.focus(); }, 120);
